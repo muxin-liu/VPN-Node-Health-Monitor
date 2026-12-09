@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>节点体检助手</title>
+  <style>
+    /* 方案 A：Windows 11 Fluent 云母极简风（浅色 / 深色 / 跟随系统 统一设计语言） */
+    :root {
+      --bg-mica: #f3f3f3;
+      --bg-card: #ffffff;
+      --bg-subtle: #f9f9f9;
+      --bg-hover: #f0f0f0;
+      --border: #e5e5e5;
+      --border-strong: #d4d4d4;
+      --text-primary: #1a1a1a;
+      --text-secondary: #5c5c5c;
+      --text-muted: #8a8a8a;
+      --accent: #0067c0;
+      --accent-hover: #0058a6;
+      --accent-text: #ffffff;
+      --green: #0f7b0f;
+      --green-bg: #dff6dd;
+      --yellow: #9d5d00;
+      --yellow-bg: #fff4ce;
+      --red: #c42b1c;
+      --red-bg: #fde7e9;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      --radius: 8px;
+      --font-sans: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg-mica: #202020;
+      --bg-card: #2c2c2c;
+      --bg-subtle: #272727;
+      --bg-hover: #353535;
+      --border: #3a3a3a;
+      --border-strong: #4a4a4a;
+      --text-primary: #f5f5f5;
+      --text-secondary: #c2c2c2;
+      --text-muted: #8e8e8e;
+      --accent: #60cdff;
+      --accent-hover: #79d5ff;
+      --accent-text: #000000;
+      --green: #6ccb5f;
+      --green-bg: rgba(108, 203, 95, 0.14);
+      --yellow: #fce100;
+      --yellow-bg: rgba(252, 225, 0, 0.14);
+      --red: #ff99a4;
+      --red-bg: rgba(255, 153, 164, 0.15);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-mica);
+      color: var(--text-primary);
+      line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 24px 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #tab-overview, #tab-history, #tab-settings {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .traffic-logo {
+      width: 24px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 3px;
+      box-shadow: var(--shadow);
+    }
+    .tl-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      opacity: 0.25;
+    }
+    .tl-dot.r { background: #ef4444; }
+    .tl-dot.y { background: #facc15; }
+    .tl-dot.g { background: #22c55e; }
+    .tl-dot.active { opacity: 1; box-shadow: 0 0 6px currentColor; }
+
+    .brand-title { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-tab:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-tab.active { color: var(--text-primary); font-weight: 600; }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 2px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 右上角带文字提示的主题切换按钮 */
+    .theme-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .theme-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .theme-btn svg { width: 15px; height: 15px; fill: currentColor; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--bg-hover); }
+
+    /* 卡片与网格 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .grid-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+
+    .card-title { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+
+    /* 状态徽章 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .badge.green { background: var(--green-bg); color: var(--green); }
+    .badge.yellow { background: var(--yellow-bg); color: var(--yellow); }
+    .badge.red { background: var(--red-bg); color: var(--red); }
+
+    /* 健康分环形 */
+    .score-row { display: flex; align-items: center; gap: 20px; }
+    .ring-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+    .ring-wrap svg { transform: rotate(-90deg); width: 92px; height: 92px; }
+    .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+    .ring-fg { fill: none; stroke: var(--green); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease, stroke 0.3s; }
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-num { font-size: 24px; font-weight: 700; font-family: var(--font-mono); line-height: 1; }
+    .ring-unit { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .score-summary { font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
+    .meta-line { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    /* 出口信息 */
+    .ip-big {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .kv-list { display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; font-size: 13px; }
+    .kv-k { color: var(--text-muted); }
+    .kv-v { color: var(--text-primary); font-weight: 500; word-break: break-all; }
+
+    /* 服务卡片 + 一键观测开关 */
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 14px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid-services-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .svc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .svc-card.disabled {
+      opacity: 0.62;
+      background: var(--bg-subtle);
+    }
+    .svc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .svc-name { font-size: 14px; font-weight: 600; }
+    .svc-detail { font-size: 12px; color: var(--text-secondary); min-height: 18px; }
+    .svc-lat { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; }
+
+    /* Fluent Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: var(--border-strong);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    /* Google 人机风控独立横条 */
+    .captcha-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    /* 评分明细与滥用分条 */
+    .bar-row { margin-top: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+
+    .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+    .bd-item { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+    .bd-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+    .bd-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* 表格（固定可视高度内部滚动，整页不需下翻） */
+    .table-wrap { overflow: auto; max-height: calc(100vh - 285px); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--bg-card); z-index: 1; }
+    .mono { font-family: var(--font-mono); }
+
+    /* 避坑库标签 */
+    .dirty-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .dirty-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--red-bg);
+      color: var(--red);
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+    .dirty-chip button {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* 设置页表单 */
+    .setting-group { margin-bottom: 18px; }
+    .setting-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; display: block; }
+    .radio-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .radio-card {
+      flex: 1;
+      min-width: 190px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .radio-card.selected { border-color: var(--accent); background: var(--bg-card); }
+    .input-text {
+      width: 100%;
+      max-width: 360px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    .sw-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .sw-card {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .sw-card.checked { border-color: var(--accent); background: var(--bg-card); }
+    .sw-info { min-width: 0; flex: 1; }
+    .sw-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sw-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sw-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--green-bg); color: var(--green); white-space: nowrap; flex-shrink: 0; }
+    .sw-tag.off { background: var(--border); color: var(--text-muted); }
+    .sw-path { font-size: 11px; color: var(--text-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .hidden { display: none !important; }
+    @media (max-width: 900px) {
+      .grid-services-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-services-4 { grid-template-columns: 1fr; }
+      .topbar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="traffic-logo" title="状态信号灯">
+          <span class="tl-dot r" id="tl-r"></span>
+          <span class="tl-dot y" id="tl-y"></span>
+          <span class="tl-dot g" id="tl-g"></span>
+        </div>
+        <div>
+          <div class="brand-title">节点体检助手</div>
+          <div class="brand-sub" id="proxy-desc-top">通用代理检测中...</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="overview">总览</button>
+        <button class="nav-tab" data-tab="history">历史避坑</button>
+        <button class="nav-tab" data-tab="settings">检测项与设置</button>
+      </nav>
+
+      <div class="top-actions">
+        <!-- 右上角带文字提示的主题切换按钮：点击切换 跟随系统 / 浅色 / 深色 -->
+        <button class="theme-btn" id="theme-btn" title="点击切换主题：跟随系统 / 浅色 / 深色" aria-label="切换主题"></button>
+        <button class="btn-primary" id="btn-check-now">立即体检</button>
+      </div>
+    </header>
+
+    <!-- 页面 1：总览 -->
+    <section id="tab-overview">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>节点健康分</span>
+            <span class="badge green" id="status-badge"><span class="badge-dot"></span><span id="status-text">初始化中</span></span>
+          </div>
+          <div class="score-row">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
+                <circle class="ring-fg" id="score-ring" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+              </svg>
+              <div class="ring-text">
+                <span class="ring-num" id="score-num">--</span>
+                <span class="ring-unit">/ 100</span>
+              </div>
+            </div>
+            <div>
+              <div id="score-summary" style="font-size:14px; font-weight:600;">正在检测当前出口节点...</div>
+              <div class="meta-line" id="check-meta">上次检测：-- · 下次巡检：--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>出口 IP 信息</span>
+            <button class="btn-secondary" id="btn-copy-ip" style="padding:2px 8px; font-size:12px;">复制 IP</button>
+          </div>
+          <div class="ip-big">
+            <span id="ip-addr">--.--.--.--</span>
+          </div>
+          <div class="kv-list">
+            <span class="kv-k">归属地区</span><span class="kv-v" id="ip-geo">--</span>
+            <span class="kv-k">运营商</span><span class="kv-v" id="ip-asn">--</span>
+            <span class="kv-k">IP 类型</span><span class="kv-v" id="ip-type">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span>观测服务（点击开关可一键开启 / 关闭观测，关闭后不参与扣分）</span>
+      </div>
+      <div class="grid-services-4" id="services-grid"></div>
+      <div class="captcha-bar" id="captcha-bar">
+        <span style="font-weight:600;">Google 人机风控</span>
+        <span class="badge green" id="captcha-badge"><span class="badge-dot"></span>检测中</span>
+      </div>
+
+      <div class="card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div class="card-title">
+            <span>纯净度与评分明细（透明评判标准）</span>
+            <span class="meta-line" id="abuse-badge" style="margin-top:0;">滥用分：-- / 100</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head">
+              <span>全网滥用风控分（越低越干净，&ge;60 为高危）</span>
+              <span class="mono" id="abuse-num">0 / 100</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="abuse-bar" style="width:0%; background:var(--green);"></div>
+            </div>
+          </div>
+        </div>
+        <div class="breakdown-grid" id="breakdown-grid" style="margin-top:16px;"></div>
+      </div>
+    </section>
+
+    <!-- 页面 2：历史与避坑 -->
+    <section id="tab-history" class="hidden">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">
+          <span>已知脏 IP 自动避坑库（切回这些 IP 将立即弹窗预警）</span>
+          <span class="meta-line" style="margin-top:0;">点击 × 可手动移出避坑库</span>
+        </div>
+        <div class="dirty-chips" id="dirty-chips"></div>
+      </div>
+
+      <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <div class="card-title">
+          <span>巡检与 IP 变更历史</span>
+          <div style="display:flex; gap:8px;">
+            <select id="history-filter" class="input-text" style="width:auto; padding:4px 8px;">
+              <option value="all">全部记录</option>
+              <option value="red">仅看红灯脏 IP</option>
+              <option value="yellow">仅看黄灯警告</option>
+            </select>
+            <button class="btn-secondary" id="btn-clear-history">清空记录</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>出口 IP</th>
+                <th>地区</th>
+                <th>类型</th>
+                <th>健康分</th>
+                <th>滥用分</th>
+                <th>状态</th>
+                <th>诊断说明</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 页面 3：检测项与设置（自适应撑满全屏高度，上下舒展不留空） -->
+    <section id="tab-settings" class="hidden">
+      <div class="card" style="margin-bottom:14px; padding:16px 18px;">
+        <div class="card-title" style="margin-bottom:12px;">
+          <span>AI 服务检测项（自动识别本机已安装软件 + 手动勾选）</span>
+          <button class="btn-secondary" id="btn-rescan">重新扫描本机软件</button>
+        </div>
+        <div class="sw-grid" id="software-grid"></div>
+      </div>
+
+      <div class="grid-2" style="flex:1; margin-bottom:0; gap:14px; align-items:stretch;">
+        <div class="card" style="padding:18px 20px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="card-title" style="margin-bottom:12px;"><span>通用代理适配（不绑定任何特定梯子客户端）</span></div>
+            <div class="setting-group" style="margin-bottom:14px;">
+              <div class="radio-row" id="proxy-mode-row" style="flex-direction:column; gap:10px;">
+                <label class="radio-card" data-mode="auto" style="padding:12px 14px;">
+                  <input type="radio" name="proxy_mode" value="auto" style="margin-top:3px;" />
+                  <div>
+                    <div style="font-weight:600; font-size:13px;">自动自适应（推荐）</div>
+                    <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">自动跟随系统代理；未开系统代理则走 TUN/默认网卡</div>
+                  </div>
+                </label>
+                <label class="radio-card" data-mode="direct" style="padding:12px 14px;">
+                  <input type="radio" name="proxy_mode" value="direct" style="margin-top:3px;" />
+                  <div>
+                    <div style="font-weight:600; font-size:13px;">直连 / TUN 全局模式</div>
+                    <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">忽略系统代理设置，直接跟随系统路由表</div>
+                  </div>
+                </label>
+                <label class="radio-card" data-mode="manual" style="padding:12px 14px;">
+                  <input type="radio" name="proxy_mode" value="manual" style="margin-top:3px;" />
+                  <div>
+                    <div style="font-weight:600; font-size:13px;">手动 HTTP / SOCKS5</div>
+                    <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">指定通用代理地址，如 socks5://127.0.0.1:7897</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+            <div class="setting-group" id="manual-proxy-box" style="margin-bottom:12px;">
+              <label class="setting-label">手动代理地址</label>
+              <input type="text" id="inp-manual-proxy" class="input-text" style="max-width:100%;" placeholder="http://127.0.0.1:7890 或 socks5://127.0.0.1:7897" />
+            </div>
+          </div>
+          <div class="setting-group" style="margin-bottom:0;">
+            <label class="setting-label">Gemini API Key（可选，留空也可测网页与地区）</label>
+            <input type="password" id="inp-gemini-key" class="input-text" style="max-width:100%;" placeholder="AIza...（仅保存在本地 data/config.json）" />
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px 20px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="card-title" style="margin-bottom:14px;"><span>巡检、提醒与系统行为</span></div>
+            <div class="grid-2" style="margin-bottom:16px; gap:14px;">
+              <div>
+                <label class="setting-label">巡检间隔（分钟）</label>
+                <input type="number" id="inp-interval" class="input-text" min="1" max="120" />
+              </div>
+              <div>
+                <label class="setting-label">连续失败防抖（次）</label>
+                <input type="number" id="inp-debounce" class="input-text" min="1" max="5" />
+              </div>
+              <div>
+                <label class="setting-label">提醒冷却（分钟）</label>
+                <input type="number" id="inp-cooldown" class="input-text" min="1" max="240" />
+              </div>
+              <div>
+                <label class="setting-label">托盘图标样式</label>
+                <select id="inp-tray-style" class="input-text">
+                  <option value="traffic_light">红绿黄三灯（默认）</option>
+                  <option value="single_dot">单灯高对比圆点</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; font-size:13px; padding:10px 12px; border-radius:6px; background:var(--bg-subtle); border:1px solid var(--border);">
+              <label><input type="checkbox" id="chk-alert-red" /> 变红时弹窗提醒</label>
+              <label><input type="checkbox" id="chk-alert-yellow" /> 变黄时弹窗提醒</label>
+              <label><input type="checkbox" id="chk-alert-dirty" /> 切回脏 IP 时提醒</label>
+              <label><input type="checkbox" id="chk-min-tray" /> 关闭后最小化到托盘</label>
+              <label><input type="checkbox" id="chk-auto-start" /> 开机自动启动（托盘）</label>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border);">
+            <span id="save-hint" style="font-size:12px; color:var(--green);"></span>
+            <button class="btn-primary" id="btn-save-settings">保存设置并立即生效</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const THEME_ORDER = ["system", "light", "dark"];
+    const THEME_LABELS = { system: "跟随系统", light: "浅色模式", dark: "深色模式" };
+    const THEME_ICONS = {
+      system: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5v2h3v2H8v-2h3v-2H6a2 2 0 0 1-2-2V5zm2 0v10h12V5H6z"/></svg>',
+      light: '<svg viewBox="0 0 24 24"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-14a1 1 0 0 1-1-1V2a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1zm0 18a1 1 0 0 1-1-1v-1a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1zM4.22 5.64a1 1 0 0 1 0-1.42l.71-.7a1 1 0 1 1 1.41 1.41l-.7.71a1 1 0 0 1-1.42 0zm14.14 14.14a1 1 0 0 1 0-1.42l.71-.7a1 1 0 0 1 1.41 1.41l-.7.71a1 1 0 0 1-1.42 0zM3 13H2a1 1 0 1 1 0-2h1a1 1 0 1 1 0 2zm19 0h-1a1 1 0 1 1 0-2h1a1 1 0 1 1 0 2zM5.64 19.78a1 1 0 0 1-1.42 0l-.7-.71a1 1 0 1 1 1.41-1.41l.71.7a1 1 0 0 1 0 1.42zM19.78 5.64a1 1 0 0 1-1.42 0l-.7-.71a1 1 0 1 1 1.41-1.41l.71.7a1 1 0 0 1 0 1.42z"/></svg>',
+      dark: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+    };
+
+    let currentTheme = "system";
+    let currentConfig = {};
+    let installedSoftware = [];
+    let currentIp = "";
+
+    const ALL_SERVICE_META = [
+      { id: "antigravity", name: "Antigravity" },
+      { id: "gemini", name: "Gemini" },
+      { id: "chatgpt", name: "ChatGPT (GPT)" },
+      { id: "claude", name: "Claude Code" }
+    ];
+
+    function applyTheme(theme) {
+      currentTheme = theme || "system";
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const resolved = currentTheme === "system" ? (prefersDark ? "dark" : "light") : currentTheme;
+      document.documentElement.setAttribute("data-theme", resolved);
+      const btn = document.getElementById("theme-btn");
+      btn.innerHTML = `${THEME_ICONS[currentTheme]}<span>主题: ${THEME_LABELS[currentTheme]}</span>`;
+      btn.title = `当前主题：${THEME_LABELS[currentTheme]}（点击切换）`;
+    }
+
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (currentTheme === "system") applyTheme("system");
+    });
+
+    document.getElementById("theme-btn").addEventListener("click", async () => {
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
+      applyTheme(next);
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: next })
+      });
+    });
+
+    // Tab 切换
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["overview", "history", "settings"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        if (tab === "history") loadHistory();
+      });
+    });
+
+    function statusColorVar(st) {
+      return st === "green" ? "var(--green)" : (st === "yellow" ? "var(--yellow)" : "var(--red)");
+    }
+
+    function renderServiceCards(r) {
+      const selectedSet = new Set(currentConfig.selected_services || []);
+      const svcMap = {};
+      ((r && r.services) || []).forEach(s => { svcMap[s.id] = s; });
+
+      const grid = document.getElementById("services-grid");
+      grid.innerHTML = ALL_SERVICE_META.map(meta => {
+        const enabled = selectedSet.has(meta.id);
+        const s = svcMap[meta.id];
+        if (!enabled) {
+          return `
+            <div class="svc-card disabled">
+              <div class="svc-head">
+                <span class="svc-name">${meta.name}</span>
+                <label class="switch" title="点击开启观测">
+                  <input type="checkbox" class="home-svc-toggle" data-id="${meta.id}" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="svc-detail">已关闭观测 · 点击右上角开启</div>
+              <div class="svc-lat"><span>不参与健康评分</span><span>--</span></div>
+            </div>
+          `;
+        }
+        const statusCls = s ? s.status : "yellow";
+        const labelTxt = s ? s.label : "体检中";
+        const detailTxt = s ? (s.detail || "") : "正在探测...";
+        const latTxt = s && s.latency_ms != null ? `${s.latency_ms} ms` : "--";
+        return `
+          <div class="svc-card">
+            <div class="svc-head">
+              <span class="svc-name">${meta.name}</span>
+              <label class="switch" title="点击关闭观测">
+                <input type="checkbox" class="home-svc-toggle" data-id="${meta.id}" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="svc-detail"><span class="badge ${statusCls}" style="padding:2px 8px; font-size:11.5px;"><span class="badge-dot"></span>${labelTxt}</span></div>
+            <div class="svc-lat"><span>${detailTxt}</span><span>${latTxt}</span></div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".home-svc-toggle").forEach(inp => {
+        inp.addEventListener("change", async () => {
+          const id = inp.dataset.id;
+          const next = new Set(currentConfig.selected_services || []);
+          if (inp.checked) next.add(id);
+          else next.delete(id);
+          currentConfig.selected_services = Array.from(next);
+          await fetch("/api/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ selected_services: currentConfig.selected_services })
+          });
+          renderSettings();
+          const btnCheck = document.getElementById("btn-check-now");
+          btnCheck.disabled = true;
+          btnCheck.textContent = "体检中...";
+          const res = await fetch("/api/check", { method: "POST" });
+          const data = await res.json();
+          if (data.snapshot) renderReport(data.snapshot);
+        });
+      });
+    }
+
+    function renderReport(snapshot) {
+      const btn = document.getElementById("btn-check-now");
+      btn.disabled = !!snapshot.is_checking;
+      btn.textContent = snapshot.is_checking ? "体检中..." : "立即体检";
+
+      const r = snapshot.report;
+      renderServiceCards(r);
+      if (!r) return;
+
+      // 顶部红绿黄三灯
+      ["r", "y", "g"].forEach(c => document.getElementById("tl-" + c).classList.remove("active"));
+      if (r.status === "red") document.getElementById("tl-r").classList.add("active");
+      if (r.status === "yellow") document.getElementById("tl-y").classList.add("active");
+      if (r.status === "green") document.getElementById("tl-g").classList.add("active");
+
+      document.getElementById("proxy-desc-top").textContent = r.proxy_desc || "通用代理";
+
+      // 分数环
+      const score = Number(r.score || 0);
+      const circ = 263.89;
+      const ring = document.getElementById("score-ring");
+      ring.style.strokeDashoffset = circ * (1 - score / 100);
+      ring.style.stroke = statusColorVar(r.status);
+      document.getElementById("score-num").textContent = score;
+      document.getElementById("score-summary").textContent = r.summary || "";
+
+      const badge = document.getElementById("status-badge");
+      badge.className = "badge " + (r.status || "yellow");
+      document.getElementById("status-text").textContent = r.status_text || "--";
+
+      const nextSec = snapshot.next_check_ts ? Math.max(0, Math.round(snapshot.next_check_ts - Date.now() / 1000)) : 0;
+      const mm = String(Math.floor(nextSec / 60)).padStart(2, "0");
+      const ss = String(nextSec % 60).padStart(2, "0");
+      document.getElementById("check-meta").textContent = `上次检测：${r.checked_at || "--"} · 下次巡检：${mm}:${ss}`;
+
+      // 出口信息
+      const ipInfo = r.ip_info || {};
+      currentIp = ipInfo.ip || "";
+      document.getElementById("ip-addr").textContent = currentIp || "未知";
+      document.getElementById("ip-geo").textContent = [ipInfo.country_name, ipInfo.city].filter(Boolean).join(" · ") || "--";
+      document.getElementById("ip-asn").textContent = ipInfo.asn || "--";
+      document.getElementById("ip-type").textContent = ipInfo.ip_type || "--";
+
+      // Google 人机风控独立横条
+      const cap = r.google_captcha || {};
+      const capBadge = document.getElementById("captcha-badge");
+      capBadge.className = "badge " + (cap.status || "green");
+      capBadge.innerHTML = `<span class="badge-dot"></span>${cap.label || "未触发验证"}${cap.latency_ms != null ? " · " + cap.latency_ms + "ms" : ""}`;
+
+      // 滥用分与明细
+      const abuse = Number(ipInfo.abuse_score || 0);
+      document.getElementById("abuse-badge").textContent = `数据源：${ipInfo.source || "--"}`;
+      document.getElementById("abuse-num").textContent = `${abuse} / 100`;
+      const abuseBar = document.getElementById("abuse-bar");
+      abuseBar.style.width = abuse + "%";
+      abuseBar.style.background = abuse >= 60 ? "var(--red)" : (abuse >= 35 ? "var(--yellow)" : "var(--green)");
+
+      const bdGrid = document.getElementById("breakdown-grid");
+      bdGrid.innerHTML = (r.breakdown || []).map(b => `
+        <div class="bd-item">
+          <div class="bd-top">
+            <span>${b.item}</span>
+            <span class="mono">${b.score != null ? b.score + " / " + b.max : b.impact}</span>
+          </div>
+          <div class="bd-desc">${b.desc || ""}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderSettings() {
+      const selected = new Set(currentConfig.selected_services || []);
+      const swGrid = document.getElementById("software-grid");
+      swGrid.innerHTML = installedSoftware.map(sw => {
+        const isChecked = selected.has(sw.id);
+        const shortName = sw.id === "claude" ? "Claude Code" : (sw.id === "chatgpt" ? "ChatGPT (GPT)" : sw.name);
+        return `
+          <label class="sw-card ${isChecked ? "checked" : ""}" title="${sw.evidence}">
+            <input type="checkbox" class="sw-chk" value="${sw.id}" ${isChecked ? "checked" : ""} style="margin-top:3px;" />
+            <div class="sw-info">
+              <div class="sw-head">
+                <span class="sw-name">${shortName}</span>
+                <span class="sw-tag ${sw.installed ? "" : "off"}">${sw.installed ? "已识别" : "可选"}</span>
+              </div>
+              <div class="sw-path">${sw.evidence}</div>
+            </div>
+          </label>
+        `;
+      }).join("");
+
+      swGrid.querySelectorAll(".sw-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+          chk.closest(".sw-card").classList.toggle("checked", chk.checked);
+        });
+      });
+
+      const mode = currentConfig.proxy_mode || "auto";
+      document.querySelectorAll(".radio-card").forEach(card => {
+        const m = card.dataset.mode;
+        card.classList.toggle("selected", m === mode);
+        card.querySelector("input").checked = (m === mode);
+      });
+      document.getElementById("manual-proxy-box").classList.toggle("hidden", mode !== "manual");
+      document.getElementById("inp-manual-proxy").value = currentConfig.manual_proxy || "";
+      document.getElementById("inp-interval").value = currentConfig.check_interval_minutes || 5;
+      document.getElementById("inp-debounce").value = currentConfig.debounce_failures || 2;
+      document.getElementById("inp-cooldown").value = currentConfig.cooldown_minutes || 30;
+      document.getElementById("inp-tray-style").value = currentConfig.tray_style || "traffic_light";
+      document.getElementById("inp-gemini-key").value = currentConfig.gemini_api_key || "";
+      document.getElementById("chk-alert-red").checked = !!currentConfig.alert_on_red;
+      document.getElementById("chk-alert-yellow").checked = !!currentConfig.alert_on_yellow;
+      document.getElementById("chk-alert-dirty").checked = !!currentConfig.alert_on_known_dirty;
+      document.getElementById("chk-min-tray").checked = currentConfig.minimize_to_tray !== false;
+      document.getElementById("chk-auto-start").checked = !!currentConfig.auto_start;
+    }
+
+    document.querySelectorAll(".radio-card").forEach(card => {
+      card.addEventListener("click", () => {
+        const m = card.dataset.mode;
+        document.querySelectorAll(".radio-card").forEach(c => c.classList.toggle("selected", c.dataset.mode === m));
+        card.querySelector("input").checked = true;
+        document.getElementById("manual-proxy-box").classList.toggle("hidden", m !== "manual");
+      });
+    });
+
+    async function loadStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      currentConfig = data.config || {};
+      installedSoftware = data.installed_software || [];
+      applyTheme(currentConfig.theme);
+      renderReport(data.snapshot || {});
+      renderSettings();
+    }
+
+    async function loadHistory() {
+      const st = document.getElementById("history-filter").value;
+      const res = await fetch(`/api/history?status=${st}`);
+      const data = await res.json();
+      const chips = document.getElementById("dirty-chips");
+      if (!data.dirty_ips || !data.dirty_ips.length) {
+        chips.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">暂无已记录的脏 IP</span>';
+      } else {
+        chips.innerHTML = data.dirty_ips.map(d => `
+          <span class="dirty-chip" title="${d.reason}">
+            ${d.ip} (${d.country}) · ${d.reason}
+            <button onclick="removeDirty('${d.ip}')">×</button>
+          </span>
+        `).join("");
+      }
+
+      const tbody = document.getElementById("history-tbody");
+      tbody.innerHTML = (data.history || []).map(h => `
+        <tr>
+          <td class="mono">${h.time}</td>
+          <td class="mono">${h.ip}</td>
+          <td>${h.country_name || "--"}</td>
+          <td>${h.ip_type || "--"}</td>
+          <td class="mono">${h.score}</td>
+          <td class="mono">${h.abuse_score}</td>
+          <td><span class="badge ${h.status}"><span class="badge-dot"></span>${h.status_text}</span></td>
+          <td>${h.reason || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    window.removeDirty = async (ip) => {
+      await fetch(`/api/dirty/${encodeURIComponent(ip)}`, { method: "DELETE" });
+      loadHistory();
+    };
+
+    document.getElementById("history-filter").addEventListener("change", loadHistory);
+    document.getElementById("btn-clear-history").addEventListener("click", async () => {
+      await fetch("/api/history", { method: "DELETE" });
+      loadHistory();
+    });
+
+    document.getElementById("btn-check-now").addEventListener("click", async () => {
+      document.getElementById("btn-check-now").disabled = true;
+      document.getElementById("btn-check-now").textContent = "体检中...";
+      const res = await fetch("/api/check", { method: "POST" });
+      const data = await res.json();
+      if (data.snapshot) renderReport(data.snapshot);
+    });
+
+    document.getElementById("btn-copy-ip").addEventListener("click", async () => {
+      if (!currentIp) return;
+      await navigator.clipboard.writeText(currentIp);
+      const b = document.getElementById("btn-copy-ip");
+      b.textContent = "已复制";
+      setTimeout(() => b.textContent = "复制 IP", 1200);
+    });
+
+    document.getElementById("btn-rescan").addEventListener("click", async () => {
+      const res = await fetch("/api/scan-software", { method: "POST" });
+      const data = await res.json();
+      installedSoftware = data.installed_software || [];
+      renderSettings();
+    });
+
+    document.getElementById("btn-save-settings").addEventListener("click", async () => {
+      const selected = Array.from(document.querySelectorAll(".sw-chk:checked")).map(c => c.value);
+      const mode = document.querySelector('input[name="proxy_mode"]:checked')?.value || "auto";
+      const payload = {
+        selected_services: selected,
+        proxy_mode: mode,
+        manual_proxy: document.getElementById("inp-manual-proxy").value.trim(),
+        check_interval_minutes: Number(document.getElementById("inp-interval").value || 5),
+        debounce_failures: Number(document.getElementById("inp-debounce").value || 2),
+        cooldown_minutes: Number(document.getElementById("inp-cooldown").value || 30),
+        tray_style: document.getElementById("inp-tray-style").value,
+        gemini_api_key: document.getElementById("inp-gemini-key").value.trim(),
+        alert_on_red: document.getElementById("chk-alert-red").checked,
+        alert_on_yellow: document.getElementById("chk-alert-yellow").checked,
+        alert_on_known_dirty: document.getElementById("chk-alert-dirty").checked,
+        minimize_to_tray: document.getElementById("chk-min-tray").checked,
+        auto_start: document.getElementById("chk-auto-start").checked,
+      };
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const hint = document.getElementById("save-hint");
+      hint.textContent = "已保存并生效";
+      setTimeout(() => hint.textContent = "", 2000);
+      loadStatus();
+    });
+
+    // 首次加载 & 定时轮询刷新状态
+    loadStatus();
+    setInterval(async () => {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      if (data.snapshot) renderReport(data.snapshot);
+    }, 5000);
+  </script>
+</body>
+</html>
