@@ -21,11 +21,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加选项:"
 
 [Files]
-Source: "..\dist\NodeHealthMonitor\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\节点体检助手\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\节点体检助手"; Filename: "{app}\NodeHealthMonitor.exe"
-Name: "{autodesktop}\节点体检助手"; Filename: "{app}\NodeHealthMonitor.exe"; Tasks: desktopicon
+Name: "{group}\节点体检助手"; Filename: "{app}\节点体检助手.exe"
+Name: "{autodesktop}\节点体检助手"; Filename: "{app}\节点体检助手.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\NodeHealthMonitor.exe"; Description: "立即运行节点体检助手"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\节点体检助手.exe"; Description: "立即运行节点体检助手"; Flags: nowait postinstall skipifsilent

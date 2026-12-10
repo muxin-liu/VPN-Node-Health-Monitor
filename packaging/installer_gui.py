@@ -45,20 +45,21 @@ def _create_shortcut(target_exe: Path, shortcut_path: Path, work_dir: Path) -> N
 
 
 def _stop_running_app() -> None:
-    """覆盖安装前自动关闭正在运行的旧版 NodeHealthMonitor.exe，防止文件被占用"""
+    """覆盖安装前自动关闭正在运行的旧版进程，防止文件被占用"""
     if sys.platform != "win32":
         return
-    try:
-        subprocess.run(
-            ["taskkill", "/IM", "NodeHealthMonitor.exe", "/F"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=0x08000000,
-            check=False,
-        )
-        time.sleep(0.4)
-    except Exception:
-        pass
+    for exe_name in ("节点体检助手.exe", "NodeHealthMonitor.exe"):
+        try:
+            subprocess.run(
+                ["taskkill", "/IM", exe_name, "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=0x08000000,
+                check=False,
+            )
+        except Exception:
+            pass
+    time.sleep(0.4)
 
 
 INSTALLER_HTML = """<!DOCTYPE html>
@@ -361,7 +362,13 @@ class InstallerApi:
                         pct = 15 + int(idx / total * 72)
                         self._emit(pct, f"正在安装文件 ({idx}/{total})...")
 
-            exe_path = target_dir / "NodeHealthMonitor.exe"
+            exe_path = target_dir / "节点体检助手.exe"
+            old_exe = target_dir / "NodeHealthMonitor.exe"
+            if old_exe.exists() and old_exe != exe_path:
+                try:
+                    old_exe.unlink()
+                except Exception:
+                    pass
             self._emit(92, "正在创建快捷方式...")
             start_menu = (
                 Path(os.environ.get("APPDATA", Path.home()))

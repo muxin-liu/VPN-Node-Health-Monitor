@@ -30,7 +30,7 @@ jobs:
       - name: Build portable executable with PyInstaller
         run: |
           pyinstaller --noconfirm --clean --windowed `
-            --name "NodeHealthMonitor" `
+            --name "节点体检助手" `
             --icon "assets/app.ico" `
             --add-data "src/web;src/web" `
             --hidden-import "pystray._win32" `
@@ -39,7 +39,7 @@ jobs:
 
       - name: Create portable zip package
         run: |
-          Compress-Archive -Path "dist\NodeHealthMonitor\*" -DestinationPath "dist\VPN-Node-Health-Monitor-Portable-win64.zip" -Force
+          Compress-Archive -Path "dist\节点体检助手\*" -DestinationPath "dist\VPN-Node-Health-Monitor-Portable-win64.zip" -Force
 
       - name: Install Inno Setup & build Setup.exe
         run: |
