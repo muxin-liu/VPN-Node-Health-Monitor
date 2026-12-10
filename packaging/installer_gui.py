@@ -41,6 +41,12 @@ class InstallerApp:
         self.root.title("节点体检助手 · 安装向导")
         self.root.geometry("520x340")
         self.root.resizable(False, False)
+        ico = _resource_path("app.ico")
+        if ico.exists():
+            try:
+                self.root.iconbitmap(str(ico))
+            except Exception:
+                pass
 
         default_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / "NodeHealthMonitor"
         self.dir_var = tk.StringVar(value=str(default_dir))

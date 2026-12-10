@@ -31,6 +31,7 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --windowed `
             --name "NodeHealthMonitor" `
+            --icon "assets/app.ico" `
             --add-data "src/web;src/web" `
             --hidden-import "pystray._win32" `
             --hidden-import "winotify" `

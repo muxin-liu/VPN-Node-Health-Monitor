@@ -8,6 +8,7 @@ DefaultDirName={localappdata}\Programs\NodeHealthMonitor
 DefaultGroupName=节点体检助手
 OutputDir=..\dist
 OutputBaseFilename=VPN-Node-Health-Monitor-Setup
+SetupIconFile=..\assets\app.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
